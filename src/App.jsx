@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard/Dashboard';
 import Brokers from './pages/Brokers/Brokers';
 import AddTrade from './pages/AddTrade/AddTrade';
 import Portfolio from './pages/Portfolio/Portfolio';
+import ZerodhaCallback from './pages/ZerodhaCallback/ZerodhaCallback';
 import './App.css';
 
 function App() {
@@ -35,6 +36,10 @@ function App() {
       <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />} />
       <Route path="/register" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Register />} />
 
+      {/* Zerodha OAuth callback — must be public so Zerodha's redirect lands here
+          even before the in-memory accessToken is restored from the refresh token */}
+      <Route path="/zerodha/callback" element={<ZerodhaCallback />} />
+
       {/* Protected routes inside AppLayout */}
       <Route element={isAuthenticated ? <AppLayout /> : <Navigate to="/" replace />}>
         <Route path="/dashboard" element={<Dashboard />} />
@@ -42,7 +47,6 @@ function App() {
         <Route path="/trades" element={<PlaceholderPage title="Trades" />} />
         <Route path="/add-trade" element={<AddTrade />} />
         <Route path="/portfolio" element={<Portfolio />} />
-        <Route path="/zerodha" element={<PlaceholderPage title="Zerodha" />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

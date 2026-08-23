@@ -33,7 +33,6 @@ export function AuthProvider({ children }) {
 
     // Restore the in-memory access token using the persisted refresh token.
     axios.post('http://localhost:5075/api/user/refresh-token', {
-      AccessToken: '',
       RefreshToken: refreshToken,
     })
       .then((res) => {

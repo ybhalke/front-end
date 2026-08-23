@@ -47,9 +47,13 @@ function Brokers() {
   const handleConnect = async (broker) => {
     setConnectingId(broker.id);
     try {
-      const res = await api.get('/integration/kite/connect-url');
+      // Pass brokerId so the backend can fetch ApiKey from DB
+      const res = await api.get(`/integration/kite/connect-url?brokerId=${broker.id}`);
       if (res.data.success && res.data.data) {
-        window.open(res.data.data, '_blank');
+        // Zerodha does NOT echo back a state param in the callback,
+        // so persist brokerId in sessionStorage before the redirect.
+        sessionStorage.setItem('zerodha_pending_broker_id', broker.id);
+        window.location.href = res.data.data;
       } else {
         toast.error(res.data.message || 'Failed to get connect URL.');
       }
@@ -174,6 +178,16 @@ function Brokers() {
     return val.slice(0, 4) + '••••' + val.slice(-4);
   };
 
+  // A broker is effectively active only if isActive is true AND its token has not expired
+  const isEffectivelyActive = (broker) => {
+    if (!broker.isActive) return false;
+    if (broker.tokenExpiry) {
+      const expiry = new Date(broker.tokenExpiry);
+      if (expiry < new Date()) return false; // token has expired
+    }
+    return true;
+  };
+
   return (
     <div>
       {/* Header */}
@@ -205,9 +219,9 @@ function Brokers() {
             <div className="broker-card" key={broker.id}>
               <div className="broker-card-header">
                 <span className="broker-card-name">{broker.brokerName}</span>
-                <span className={`broker-card-status ${broker.isActive ? 'active' : 'inactive'}`}>
+                <span className={`broker-card-status ${isEffectivelyActive(broker) ? 'active' : 'inactive'}`}>
                   <span className="broker-card-status-dot" />
-                  {broker.isActive ? 'Active' : 'Inactive'}
+                  {isEffectivelyActive(broker) ? 'Active' : 'Inactive'}
                 </span>
               </div>
               <div className="broker-card-details">
@@ -221,17 +235,27 @@ function Brokers() {
                 </div>
                 <div className="broker-card-field">
                   <span className="broker-card-field-label">Token Expiry</span>
-                  <span className="broker-card-field-value">
-                    {broker.tokenExpiry ? new Date(broker.tokenExpiry).toLocaleDateString() : '—'}
+                  <span
+                    className="broker-card-field-value"
+                    style={{
+                      color:
+                        broker.tokenExpiry && new Date(broker.tokenExpiry) < new Date()
+                          ? 'var(--color-danger, #ef4444)'
+                          : undefined,
+                    }}
+                  >
+                    {broker.tokenExpiry
+                      ? new Date(broker.tokenExpiry).toLocaleDateString()
+                      : '—'}
                   </span>
                 </div>
               </div>
               <div className="broker-card-actions">
-                <button className="broker-card-connect-btn" onClick={() => handleConnect(broker)} disabled={connectingId === broker.id}>
+                <button className="broker-card-connect-btn" onClick={() => handleConnect(broker)} disabled={connectingId === (broker.id || broker.brokerId)}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                   </svg>
-                  {connectingId === broker.id ? 'Connecting...' : 'Connect'}
+                  {connectingId === (broker.id || broker.brokerId) ? 'Connecting...' : 'Connect'}
                 </button>
                 <button className="broker-card-edit-btn" onClick={() => openEditModal(broker)}>Edit</button>
                 <button

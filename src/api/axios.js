@@ -85,7 +85,6 @@ api.interceptors.response.use(
       try {
         // Call the refresh-token endpoint
         const res = await axios.post('http://localhost:5075/api/user/refresh-token', {
-          AccessToken: getAccessToken() || '',
           RefreshToken: refreshToken,
         });
 
